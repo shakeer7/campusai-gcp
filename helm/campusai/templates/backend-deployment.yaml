@@ -40,6 +40,8 @@ spec:
               value: {{ .Values.gcp.projectId | default "" | quote }}
             - name: GCP_LOCATION
               value: {{ .Values.gcp.region | default "us-central1" | quote }}
+            - name: VERTEX_LOCATION
+              value: {{ .Values.gcp.vertexLocation | default "global" | quote }}
             - name: VERTEX_MODEL_ID
               value: {{ .Values.gcp.vertexModelId | default "gemini-4-hydrogen" | quote }}
             - name: VERTEX_EMBEDDING_MODEL_ID

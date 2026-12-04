@@ -39,6 +39,8 @@ steps:
           --wait \
           --timeout 10m
 
+        kubectl -n campusai rollout restart deployment/campusai-backend deployment/campusai-frontend
+        kubectl -n campusai rollout status deployment/campusai-backend deployment/campusai-frontend --timeout=5m
         kubectl -n campusai get pods -o wide
         kubectl -n campusai get svc
 

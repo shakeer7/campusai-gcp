@@ -77,6 +77,7 @@ ingress:
 gcp:
   projectId: "gcp-devops-learning-514003"
   region: "us-central1"
+  vertexLocation: "global"
   vertexModelId: "gemini-4-hydrogen"
   vertexEmbeddingModelId: "gemini-embedding-001"
   gcsBucket: "campusai-academic-gcp-devops-learning-514003-dev"

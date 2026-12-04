@@ -43,6 +43,7 @@ class Settings(BaseSettings):
     # Google Cloud & Vertex AI Settings
     GCP_PROJECT_ID: str = ""
     GCP_LOCATION: str = "us-central1"
+    VERTEX_LOCATION: str = "global"
     VERTEX_MODEL_ID: str = "gemini-4-hydrogen"
     VERTEX_EMBEDDING_MODEL_ID: str = "gemini-embedding-001"
     VERTEX_MAX_TOKENS: int = 2048

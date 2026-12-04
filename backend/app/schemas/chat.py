@@ -27,6 +27,7 @@ class ChatRequest(BaseModel):
     message: str
     conversation_id: Optional[str] = None
     preferred_language: Optional[str] = None  # en, te, hi, te-Latn (Romanized Telugu)
+    history: List[ChatMessage] = Field(default_factory=list)
     stream: bool = False
     voice_output: bool = False
 

@@ -57,8 +57,14 @@ export default function ChatDrawer() {
     setIsLoading(true);
 
     try {
+      const history = messages
+        .filter((m) => m.id !== "intro-1")
+        .slice(-6)
+        .map((m) => ({ role: m.role, content: m.content }));
+
       const payload: any = {
         message: text,
+        history,
       };
 
       const response = await fetchWithAuth("/api/v1/chat", {

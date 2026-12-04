@@ -29,7 +29,7 @@ def generate_embedding(text: str) -> List[float]:
             from google.genai import types
             from app.ai.vertex_client import get_vertex_client
 
-            client = get_vertex_client()
+            client = get_vertex_client(location=settings.GCP_LOCATION)
             response = client.models.embed_content(
                 model=settings.VERTEX_EMBEDDING_MODEL_ID,
                 contents=text,

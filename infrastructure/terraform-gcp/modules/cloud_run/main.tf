@@ -69,6 +69,10 @@ resource "google_cloud_run_v2_service" "backend" {
         value = var.region
       }
       env {
+        name  = "VERTEX_LOCATION"
+        value = "global"
+      }
+      env {
         name  = "VERTEX_MODEL_ID"
         value = var.vertex_model_id
       }

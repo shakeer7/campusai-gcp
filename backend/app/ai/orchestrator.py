@@ -240,43 +240,37 @@ def _generate_local_academic_response(
             "citations": citations,
         }
 
-    # 5. RAG Document Search / Syllabus / Policy
-    elif any(k in q for k in ["syllabus", "unit", "regulation", "rule", "policy", "exam schedule", "notes"]):
+    # 5. Study Plan Generation
+    elif any(k in q for k in ["study plan", "revision", "prepare", "prep plan", "study schedule"]):
+        import re
         t_start = time.time()
-        tool_res = execute_tool("search_academic_documents", {"query": query}, user, db)
+        days_match = re.search(r"(\d+)\s*[- ]?\s*day", q)
+        days = int(days_match.group(1)) if days_match else 5
+        subj_name = "Cloud Computing"
+        for candidate in ["Cloud Computing", "Data Structures", "Database Management", "Strategic Management", "Machine Learning", "20ITC08", "20CSC01", "20CSC05", "20MBAC02", "20AIDSC03"]:
+            if candidate.lower() in q:
+                subj_name = candidate
+                break
+
+        tool_res = execute_tool(
+            "generate_study_plan",
+            {"subject_code_or_name": subj_name, "days_until_exam": days},
+            user,
+            db,
+        )
         tools_executed.append({
-            "tool_name": "search_academic_documents",
-            "tool_input": {"query": query},
+            "tool_name": "generate_study_plan",
+            "tool_input": {"subject_code_or_name": subj_name, "days_until_exam": days},
             "tool_output": tool_res,
-            "status": "success",
+            "status": "success" if "error" not in tool_res else "failed",
             "execution_time_ms": round((time.time() - t_start) * 1000, 2),
         })
-        results = tool_res.get("results", [])
-        if results:
-            if lang == "hi-Latn":
-                resp_text = "Official CBIT academic documents ke anusaar, yeh details hain:\n\n"
-            elif lang == "hi":
-                resp_text = "आधिकारिक सीबीईटी शैक्षणिक दस्तावेजों के अनुसार, विवरण निम्नलिखित हैं:\n\n"
-            elif lang in ["te", "te-Latn"]:
-                resp_text = "Official CBIT academic documents prakaaram, details kinda unnaayi:\n\n"
-            else:
-                resp_text = "Based on official CBIT academic documents, here are the retrieved details:\n\n"
-
-            for item in results:
-                resp_text += f"> {item.get('content')}\n\n"
-                citations.append({
-                    "document_title": item.get("document_title"),
-                    "page_number": item.get("page_number"),
-                    "snippet": item.get("content")[:120] + "...",
-                    "similarity_score": item.get("score"),
-                })
-            resp_text += "\n*Citations provided below from verified college regulations.*"
+        if "error" in tool_res:
+            resp_text = tool_res["error"]
         else:
-            if lang == "hi-Latn":
-                resp_text = f"Maine academic repository me '{query}' search kiya, par koi matching syllabus topic nahi mila. Kripya syllabus PDF upload karein."
-            else:
-                resp_text = f"I searched the academic repository for '{query}', but found no matching syllabus sections. Please ensure the syllabus PDF has been uploaded to the repository."
-
+            resp_text = f"### {days}-Day Study Plan for **{tool_res.get('subject_name', subj_name)}**\n\n"
+            for day in tool_res.get("schedule", tool_res.get("daily_plan", [])):
+                resp_text += f"- **Day {day.get('day')}**: {day.get('focus', day.get('topic', ''))} ({day.get('hours', 3)} hrs)\n"
         return {
             "message": resp_text,
             "detected_language": lang,
@@ -285,7 +279,33 @@ def _generate_local_academic_response(
             "citations": citations,
         }
 
-    # 6. Profile / Roll Number / Identity Query
+    # 6. Attendance Correction Request Status
+    elif any(k in q for k in ["correction", "discrepancy", "ticket"]):
+        t_start = time.time()
+        tool_res = execute_tool("get_correction_request_status", {}, user, db)
+        tools_executed.append({
+            "tool_name": "get_correction_request_status",
+            "tool_input": {},
+            "tool_output": tool_res,
+            "status": "success",
+            "execution_time_ms": round((time.time() - t_start) * 1000, 2),
+        })
+        reqs = tool_res.get("requests", [])
+        if reqs:
+            resp_text = "Here are your attendance correction requests:\n\n"
+            for r in reqs:
+                resp_text += f"- **#{r.get('id')}** ({r.get('subject')} on {r.get('date')}): `{r.get('status')}` — {r.get('reason')}\n"
+        else:
+            resp_text = "You currently have no attendance correction requests on record."
+        return {
+            "message": resp_text,
+            "detected_language": lang,
+            "language_confidence": 0.95,
+            "tools_executed": tools_executed,
+            "citations": citations,
+        }
+
+    # 7. Profile / Roll Number / Identity Query (checked before general RAG fallback)
     elif any(k in q for k in ["roll", "profile", "who am i", "kaun hu", "naam", "details", "branch", "section"]):
         from app.models.profile import Student
         student = db.query(Student).filter(Student.user_id == user.id).first()
@@ -332,6 +352,64 @@ def _generate_local_academic_response(
                 )
         else:
             resp_text = f"User Profile: **{user.full_name}** ({user.email}) - Role: `{user.role.value}`"
+
+        return {
+            "message": resp_text,
+            "detected_language": lang,
+            "language_confidence": 0.95,
+            "tools_executed": tools_executed,
+            "citations": citations,
+        }
+
+    # 8. RAG Document Search / Syllabus / Exam Circulars / Policy
+    elif any(k in q for k in ["syllabus", "unit", "regulation", "rule", "policy", "exam", "mid-term", "midterm", "circular", "hall ticket", "condonation", "notes", "scholarship"]) or (
+        len(q.strip()) > 15 and not any(g in q for g in ["hello", "hi ", "hey", "namaste", "namaskaram", "help", "what can you do"])
+    ):
+        t_start = time.time()
+        if any(k in q for k in ["exam", "mid-term", "midterm", "schedule"]):
+            sched_res = execute_tool("get_my_exam_schedule", {}, user, db)
+            tools_executed.append({
+                "tool_name": "get_my_exam_schedule",
+                "tool_input": {},
+                "tool_output": sched_res,
+                "status": "success",
+                "execution_time_ms": round((time.time() - t_start) * 1000, 2),
+            })
+
+        t_rag = time.time()
+        tool_res = execute_tool("search_academic_documents", {"query": query}, user, db)
+        tools_executed.append({
+            "tool_name": "search_academic_documents",
+            "tool_input": {"query": query},
+            "tool_output": tool_res,
+            "status": "success",
+            "execution_time_ms": round((time.time() - t_rag) * 1000, 2),
+        })
+        results = tool_res.get("results", [])
+        if results:
+            if lang == "hi-Latn":
+                resp_text = "Official CBIT academic documents ke anusaar, yeh details hain:\n\n"
+            elif lang == "hi":
+                resp_text = "आधिकारिक सीबीईटी शैक्षणिक दस्तावेजों के अनुसार, विवरण निम्नलिखित हैं:\n\n"
+            elif lang in ["te", "te-Latn"]:
+                resp_text = "Official CBIT academic documents prakaaram, details kinda unnaayi:\n\n"
+            else:
+                resp_text = "Based on official CBIT academic documents, here are the retrieved details:\n\n"
+
+            for item in results:
+                resp_text += f"> {item.get('content')}\n\n"
+                citations.append({
+                    "document_title": item.get("document_title"),
+                    "page_number": item.get("page_number"),
+                    "snippet": item.get("content")[:120] + "...",
+                    "similarity_score": item.get("score"),
+                })
+            resp_text += "\n*Citations provided below from verified college regulations.*"
+        else:
+            if lang == "hi-Latn":
+                resp_text = f"Maine academic repository me '{query}' search kiya, par koi matching syllabus topic nahi mila. Kripya syllabus PDF upload karein."
+            else:
+                resp_text = f"I searched the academic repository for '{query}', but found no matching syllabus sections. Please ensure the syllabus PDF has been uploaded to the repository."
 
         return {
             "message": resp_text,

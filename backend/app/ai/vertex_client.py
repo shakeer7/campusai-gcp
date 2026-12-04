@@ -1,3 +1,4 @@
+import json
 import logging
 import time
 from typing import List, Dict, Any, Optional
@@ -10,7 +11,7 @@ from app.ai.multilingual import detect_language, build_multilingual_system_promp
 logger = logging.getLogger(__name__)
 
 
-def get_vertex_client():
+def get_vertex_client(location: Optional[str] = None):
     """
     Initializes the Google Gen AI SDK client configured for Vertex AI
     (via Application Default Credentials / Workload Identity) or Gemini API Key.
@@ -21,7 +22,7 @@ def get_vertex_client():
         return genai.Client(
             vertexai=True,
             project=settings.GCP_PROJECT_ID,
-            location=settings.GCP_LOCATION,
+            location=location or settings.VERTEX_LOCATION or "global",
         )
     if settings.GEMINI_API_KEY:
         return genai.Client(api_key=settings.GEMINI_API_KEY)
@@ -45,6 +46,47 @@ def get_gemini_tool_declarations():
     return types.Tool(function_declarations=declarations)
 
 
+def _format_tool_outputs_fallback(tools_executed: List[Dict[str, Any]], citations: List[Dict[str, Any]]) -> str:
+    """Formats executed tool results cleanly if final LLM synthesis hits rate limits."""
+    parts: List[str] = []
+    for t in tools_executed:
+        name = t.get("tool_name")
+        out = t.get("tool_output")
+        if name == "search_academic_documents" and isinstance(out, dict):
+            results = out.get("results", [])
+            if results:
+                parts.append("Here are the relevant details from official CBIT documents:\n" + "\n".join(f"> {r.get('content', '')}" for r in results))
+        elif isinstance(out, dict) and out.get("message"):
+            parts.append(str(out["message"]))
+        elif out is not None:
+            parts.append(f"**{name}**:\n```json\n{json.dumps(out, indent=2, default=str)}\n```")
+    return "\n\n".join(parts) if parts else "Your request was processed, please check the tool outputs below."
+
+
+def _generate_with_model_fallback(client, candidate_models: List[str], contents, gen_config):
+    """Calls generate_content across candidate Gemini models on transient 429/503/404 errors."""
+    last_err: Optional[Exception] = None
+    for idx, model_id in enumerate(candidate_models):
+        try:
+            resp = client.models.generate_content(
+                model=model_id,
+                contents=contents,
+                config=gen_config,
+            )
+            return resp, model_id
+        except Exception as e:
+            last_err = e
+            err_str = str(e)
+            is_retryable = any(code in err_str for code in ("429", "RESOURCE_EXHAUSTED", "503", "UNAVAILABLE", "404", "NOT_FOUND"))
+            if is_retryable and idx < len(candidate_models) - 1:
+                logger.warning(f"Vertex AI model '{model_id}' failed ({err_str[:120]}). Failing over to next Gemini model.")
+                continue
+            raise
+    if last_err:
+        raise last_err
+    raise RuntimeError("No candidate Gemini models configured.")
+
+
 def run_vertex_orchestration(
     user_message: str,
     conversation_history: List[Dict[str, str]],
@@ -56,7 +98,7 @@ def run_vertex_orchestration(
     Google Cloud Vertex AI (Gemini) Orchestrator:
     1. Detects input language (English, Telugu, Tenglish, Hindi, or Hinglish)
     2. Builds role-specific system instruction and function declarations
-    3. Calls Vertex AI Gemini via `google-genai` SDK with manual tool execution
+    3. Calls Vertex AI Gemini via `google-genai` SDK with automatic model failover (429/503)
     4. Executes requested academic tools securely with RBAC & audit logging
     5. Falls back gracefully to deterministic local academic engine when offline/mocked
     """
@@ -75,7 +117,12 @@ def run_vertex_orchestration(
     has_gcp_auth = bool(settings.GCP_PROJECT_ID or settings.GEMINI_API_KEY)
     use_live_vertex = has_gcp_auth and not settings.GCP_MOCK_FALLBACK
 
+    candidate_models = list(
+        dict.fromkeys([settings.VERTEX_MODEL_ID, "gemini-3.8-flash", "gemini-3.5-flash"])
+    )
+
     if use_live_vertex:
+        active_model = settings.VERTEX_MODEL_ID
         try:
             from google.genai import types
 
@@ -106,10 +153,8 @@ def run_vertex_orchestration(
                 automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
             )
 
-            response = client.models.generate_content(
-                model=settings.VERTEX_MODEL_ID,
-                contents=contents,
-                config=gen_config,
+            response, active_model = _generate_with_model_fallback(
+                client, candidate_models, contents, gen_config
             )
 
             # Execute up to 3 rounds of tool calls if requested by Gemini
@@ -137,6 +182,15 @@ def run_vertex_orchestration(
                         "execution_time_ms": elapsed_ms,
                     })
 
+                    if tool_name == "search_academic_documents" and isinstance(tool_res, dict):
+                        for item in tool_res.get("results", []):
+                            citations.append({
+                                "document_title": item.get("document_title", "Academic Document"),
+                                "page_number": item.get("page_number", 1),
+                                "snippet": (item.get("content", "")[:140] + "...") if item.get("content") else "",
+                                "similarity_score": item.get("score"),
+                            })
+
                     response_parts.append(
                         types.Part.from_function_response(
                             name=tool_name,
@@ -146,13 +200,25 @@ def run_vertex_orchestration(
 
                 contents.append(types.Content(role="tool", parts=response_parts))
 
-                response = client.models.generate_content(
-                    model=settings.VERTEX_MODEL_ID,
-                    contents=contents,
-                    config=gen_config,
-                )
+                try:
+                    response, active_model = _generate_with_model_fallback(
+                        client, candidate_models, contents, gen_config
+                    )
+                except Exception as synth_err:
+                    logger.warning(f"Final Gemini synthesis failed after tool execution: {synth_err}. Returning formatted tool output.")
+                    return {
+                        "message": _format_tool_outputs_fallback(tools_executed, citations),
+                        "detected_language": active_lang,
+                        "language_confidence": confidence,
+                        "tools_executed": tools_executed,
+                        "citations": citations,
+                        "llm_provider": "vertexai-tool-fallback",
+                        "model": active_model,
+                    }
 
             final_text = response.text or ""
+            if not final_text and tools_executed:
+                final_text = _format_tool_outputs_fallback(tools_executed, citations)
             return {
                 "message": final_text,
                 "detected_language": active_lang,
@@ -160,7 +226,7 @@ def run_vertex_orchestration(
                 "tools_executed": tools_executed,
                 "citations": citations,
                 "llm_provider": "vertexai",
-                "model": settings.VERTEX_MODEL_ID,
+                "model": active_model,
             }
 
         except Exception as e:
