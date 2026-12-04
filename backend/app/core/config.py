@@ -19,12 +19,16 @@ class Settings(BaseSettings):
     LOG_LEVEL: str = "INFO"
     CORS_ORIGINS: List[str] = ["*"]
 
-    # Database Settings
+    # Cloud Provider ("gcp", "local")
+    CLOUD_PROVIDER: str = "gcp"
+
+    # Database Settings (Cloud SQL PostgreSQL / SQLite)
     POSTGRES_USER: str = "campusai_user"
     POSTGRES_PASSWORD: str = "campusai_secure_pass"
     POSTGRES_DB: str = "campusai_db"
     POSTGRES_HOST: str = "localhost"
     POSTGRES_PORT: int = 5432
+    CLOUD_SQL_CONNECTION_NAME: str = ""
     DATABASE_URL: str = "sqlite:///./campusai.db"  # Defaults to local SQLite for zero-friction local run/test
 
     # Authentication & JWT
@@ -33,8 +37,28 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
 
-    # LLM Provider Configuration ("ollama", "bedrock", "mock")
-    LLM_PROVIDER: str = "ollama"
+    # LLM Provider Configuration ("vertexai", "gemini", "ollama", "mock")
+    LLM_PROVIDER: str = "vertexai"
+
+    # Google Cloud & Vertex AI Settings
+    GCP_PROJECT_ID: str = ""
+    GCP_LOCATION: str = "us-central1"
+    VERTEX_MODEL_ID: str = "gemini-4-hydrogen"
+    VERTEX_EMBEDDING_MODEL_ID: str = "gemini-embedding-001"
+    VERTEX_MAX_TOKENS: int = 2048
+    VERTEX_TEMPERATURE: float = 0.2
+    GEMINI_API_KEY: str = ""
+    GCP_MOCK_FALLBACK: bool = True
+
+    # Google Cloud Storage (GCS) Document Storage
+    GCS_BUCKET_DOCUMENTS: str = "campusai-academic-documents"
+
+    # Google Cloud Speech & Translation Services
+    GCP_TTS_VOICE_EN: str = "en-IN-Neural2-A"
+    GCP_TTS_VOICE_HI: str = "hi-IN-Neural2-A"
+    GCP_TTS_VOICE_TE: str = "te-IN-Standard-A"
+    GCP_TRANSLATE_ENABLED: bool = True
+    GCP_SECRET_MANAGER_ENABLED: bool = False
 
     # Ollama Settings
     OLLAMA_BASE_URL: str = "http://localhost:11434"
@@ -43,25 +67,7 @@ class Settings(BaseSettings):
     OLLAMA_TEMPERATURE: float = 0.2
     OLLAMA_KEEP_ALIVE: str = "5m"
 
-    # AWS Bedrock Settings
-    AWS_REGION: str = "us-east-1"
-    AWS_ACCESS_KEY_ID: str = ""
-    AWS_SECRET_ACCESS_KEY: str = ""
-    AWS_SESSION_TOKEN: str = ""
-    BEDROCK_MODEL_ID: str = "anthropic.claude-3-5-sonnet-20241022-v2:0"
-    BEDROCK_EMBEDDING_MODEL_ID: str = "amazon.titan-embed-text-v2:0"
-    BEDROCK_MAX_TOKENS: int = 2048
-    BEDROCK_TEMPERATURE: float = 0.2
-    AWS_BEDROCK_MOCK_FALLBACK: bool = True
-
-    # S3 Document Storage
-    AWS_S3_BUCKET_DOCUMENTS: str = "campusai-academic-documents-prod"
-    AWS_S3_ENDPOINT_URL: str = ""
-
     # Speech Services
-    AWS_POLLY_VOICE_EN: str = "Aditi"
-    AWS_POLLY_VOICE_HI: str = "Aditi"
-    AWS_POLLY_ENGINE: str = "neural"
     SPEECH_SERVICE_ENABLED: bool = True
 
     # MCP Server

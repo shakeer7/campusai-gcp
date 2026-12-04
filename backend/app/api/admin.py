@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from app.core.database import get_db
+from app.core.config import settings
 from app.models.user import User, RoleEnum
 from app.models.profile import Student, Faculty
 from app.models.academic import Subject
@@ -31,6 +32,7 @@ def get_system_stats(
 
     total_audits = db.query(AuditLog).count()
 
+    is_gcp = settings.CLOUD_PROVIDER.lower() == "gcp"
     return {
         "total_students": total_students,
         "total_faculty": total_faculty,
@@ -38,8 +40,10 @@ def get_system_stats(
         "average_attendance_percentage": avg_attendance,
         "total_audit_events": total_audits,
         "system_status": "Healthy",
-        "bedrock_connectivity": "Configured",
-        "database_storage": "PostgreSQL with pgvector"
+        "cloud_provider": settings.CLOUD_PROVIDER.upper(),
+        "llm_provider": settings.LLM_PROVIDER,
+        "vertex_ai_connectivity": "Configured" if (settings.GCP_PROJECT_ID or settings.GEMINI_API_KEY) else "Local Fallback",
+        "database_storage": "Cloud SQL PostgreSQL with pgvector" if is_gcp else "PostgreSQL with pgvector"
     }
 
 

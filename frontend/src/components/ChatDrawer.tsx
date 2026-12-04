@@ -130,7 +130,7 @@ export default function ChatDrawer() {
                   <span>CampusAI Assistant</span>
                   <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
                 </div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400">Ollama & Bedrock • AWS Translate • Multilingual</div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400">Vertex AI & Ollama • Cloud Translation • Multilingual</div>
               </div>
             </div>
 
@@ -231,7 +231,7 @@ export default function ChatDrawer() {
             {isLoading && (
               <div className="flex items-center space-x-2 text-slate-500 dark:text-slate-400 text-sm">
                 <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
-                <span>CampusAI is reasoning with AWS Bedrock...</span>
+                <span>CampusAI is reasoning with Google Vertex AI...</span>
               </div>
             )}
             <div ref={messagesEndRef} />

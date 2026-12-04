@@ -1,9 +1,7 @@
-import json
 import logging
 import hashlib
 import numpy as np
 from typing import List
-import boto3
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
@@ -11,43 +9,38 @@ logger = logging.getLogger(__name__)
 
 def generate_embedding(text: str) -> List[float]:
     """
-    Generates embedding vectors using AWS Bedrock Titan Embeddings v2.
-    If AWS credentials or model access are absent, falls back to a deterministic
-    normalized hash-based vector generator so local testing & development works offline.
+    Generates 1024-dimensional embedding vectors using Google Cloud Vertex AI
+    (`gemini-embedding-001`).
+    Falls back to a deterministic normalized hash-based vector generator when
+    cloud credentials are absent or mock fallback is enabled.
     """
     dim = 1024
     if not text.strip():
         return [0.0] * dim
 
-    # Try AWS Bedrock if credentials or region configured
-    if settings.AWS_ACCESS_KEY_ID and settings.AWS_SECRET_ACCESS_KEY and not settings.AWS_BEDROCK_MOCK_FALLBACK:
+    # 1. Try Google Cloud Vertex AI / Gemini Embeddings
+    has_gcp_auth = bool(settings.GCP_PROJECT_ID or settings.GEMINI_API_KEY)
+    if (
+        settings.CLOUD_PROVIDER.lower() == "gcp"
+        and has_gcp_auth
+        and not settings.GCP_MOCK_FALLBACK
+    ):
         try:
-            client = boto3.client(
-                "bedrock-runtime",
-                region_name=settings.AWS_REGION,
-                aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
-                aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
-                aws_session_token=settings.AWS_SESSION_TOKEN or None
-            )
-            body = json.dumps({
-                "inputText": text,
-                "dimensions": dim,
-                "normalize": True
-            })
-            response = client.invoke_model(
-                modelId=settings.BEDROCK_EMBEDDING_MODEL_ID,
-                contentType="application/json",
-                accept="application/json",
-                body=body
-            )
-            response_body = json.loads(response["body"].read())
-            embedding = response_body.get("embedding")
-            if embedding:
-                return embedding
-        except Exception as e:
-            logger.warning(f"AWS Bedrock embedding generation failed: {e}. Falling back to deterministic embedding.")
+            from google.genai import types
+            from app.ai.vertex_client import get_vertex_client
 
-    # High-fidelity deterministic pseudo-semantic embedding for local/test execution
+            client = get_vertex_client()
+            response = client.models.embed_content(
+                model=settings.VERTEX_EMBEDDING_MODEL_ID,
+                contents=text,
+                config=types.EmbedContentConfig(output_dimensionality=dim),
+            )
+            if response.embeddings and response.embeddings[0].values:
+                return list(response.embeddings[0].values)
+        except Exception as e:
+            logger.warning(f"Vertex AI embedding generation failed: {e}. Falling back to deterministic embedding.")
+
+    # 2. High-fidelity deterministic pseudo-semantic embedding for local/test execution
     return _generate_deterministic_embedding(text, dim)
 
 

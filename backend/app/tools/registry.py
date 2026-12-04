@@ -21,7 +21,7 @@ from app.services.notification_service import send_notification
 
 logger = logging.getLogger(__name__)
 
-# Bedrock Converse API Tool Specifications
+# Academic Tool Specifications
 ACADEMIC_TOOL_SPECS = [
     {
         "toolSpec": {

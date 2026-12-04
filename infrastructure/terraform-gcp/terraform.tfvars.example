@@ -1,0 +1,8 @@
+project_id                = "your-gcp-project-id"
+region                    = "us-central1"
+environment               = "dev"
+db_tier                   = "db-f1-micro"
+enable_cloud_run_services = false
+enable_gke_autopilot      = false
+vertex_model_id           = "gemini-4-hydrogen"
+vertex_embedding_model_id = "gemini-embedding-001"

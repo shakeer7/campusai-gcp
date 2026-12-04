@@ -1,12 +1,13 @@
 # Default values for campusai chart
 environment: prod
+cloudProvider: gcp
 
 backend:
   replicaCount: 2
   image:
-    repository: 528233125980.dkr.ecr.us-east-1.amazonaws.com/campusai-backend
+    repository: us-central1-docker.pkg.dev/YOUR_GCP_PROJECT_ID/campusai-prod/campusai-backend
     pullPolicy: IfNotPresent
-    tag: "286b63d61620cbf4c5859d5ce01e686cc300f4b9"
+    tag: "latest"
   service:
     type: ClusterIP
     port: 8000
@@ -26,9 +27,9 @@ backend:
 frontend:
   replicaCount: 2
   image:
-    repository: 528233125980.dkr.ecr.us-east-1.amazonaws.com/campusai-frontend
+    repository: us-central1-docker.pkg.dev/YOUR_GCP_PROJECT_ID/campusai-prod/campusai-frontend
     pullPolicy: IfNotPresent
-    tag: "286b63d61620cbf4c5859d5ce01e686cc300f4b9"
+    tag: "latest"
   service:
     type: LoadBalancer
     port: 80
@@ -43,9 +44,9 @@ frontend:
 mcp:
   replicaCount: 1
   image:
-    repository: 528233125980.dkr.ecr.us-east-1.amazonaws.com/campusai-mcp
+    repository: us-central1-docker.pkg.dev/YOUR_GCP_PROJECT_ID/campusai-prod/campusai-mcp
     pullPolicy: IfNotPresent
-    tag: "286b63d61620cbf4c5859d5ce01e686cc300f4b9"
+    tag: "latest"
   service:
     type: ClusterIP
     port: 8001
@@ -59,12 +60,9 @@ mcp:
 
 ingress:
   enabled: false
-  className: alb
+  className: gce
   annotations:
-    alb.ingress.kubernetes.io/scheme: internet-facing
-    alb.ingress.kubernetes.io/target-type: ip
-    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
-    alb.ingress.kubernetes.io/ssl-redirect: '443'
+    kubernetes.io/ingress.class: gce
   hosts:
     - host: campusai.cbit.ac.in
       paths:
@@ -75,15 +73,17 @@ ingress:
           pathType: Prefix
           service: frontend
 
-llmProvider: "ollama"
+llmProvider: "vertexai"
 ollama:
   baseUrl: "http://localhost:11434"
   model: "llama3.2"
 
-aws:
-  region: us-east-1
-  bedrockModelId: "anthropic.claude-3-5-sonnet-20241022-v2:0"
-  bedrockEmbeddingModelId: "amazon.titan-embed-text-v2:0"
-  s3Bucket: "campusai-academic-cbit-528233125980"
-  rdsEndpoint: "campusai-dev-db.cwluoowemh9a.us-east-1.rds.amazonaws.com:5432"
-  eksClusterName: "campusai-cluster"
+gcp:
+  projectId: "YOUR_GCP_PROJECT_ID"
+  region: "us-central1"
+  vertexModelId: "gemini-4-hydrogen"
+  vertexEmbeddingModelId: "gemini-embedding-001"
+  gcsBucket: "campusai-academic-YOUR_GCP_PROJECT_ID-prod"
+  cloudSqlConnectionName: "YOUR_GCP_PROJECT_ID:us-central1:campusai-prod-pg"
+  serviceAccountEmail: "campusai-prod-app-sa@YOUR_GCP_PROJECT_ID.iam.gserviceaccount.com"
+  mockFallback: "false"

@@ -1,0 +1,92 @@
+# Google Cloud Build pipeline for CampusAI
+# Runs tests, builds backend/frontend/MCP containers, pushes to Artifact Registry,
+# and optionally updates Cloud Run services when _DEPLOY_CLOUD_RUN=true.
+
+substitutions:
+  _REGION: us-central1
+  _ENVIRONMENT: dev
+  _REPO: campusai-dev
+  _IMAGE_TAG: latest
+  _DEPLOY_CLOUD_RUN: "false"
+
+steps:
+  # 1. Run Backend Test Suite
+  - name: "python:3.13-slim"
+    id: "test-backend"
+    entrypoint: "bash"
+    args:
+      - "-c"
+      - |
+        pip install --no-cache-dir -r backend/requirements.txt
+        PYTHONPATH=backend GCP_MOCK_FALLBACK=true pytest backend/tests -v --tb=short
+
+  # 2. Build & Push Backend Image
+  - name: "gcr.io/cloud-builders/docker"
+    id: "build-backend"
+    waitFor: ["test-backend"]
+    args:
+      - "build"
+      - "-t"
+      - "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/campusai-backend:${_IMAGE_TAG}"
+      - "-t"
+      - "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/campusai-backend:latest"
+      - "./backend"
+
+  # 3. Build & Push Frontend Image
+  - name: "gcr.io/cloud-builders/docker"
+    id: "build-frontend"
+    waitFor: ["test-backend"]
+    args:
+      - "build"
+      - "-t"
+      - "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/campusai-frontend:${_IMAGE_TAG}"
+      - "-t"
+      - "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/campusai-frontend:latest"
+      - "./frontend"
+
+  # 4. Build & Push MCP Server Image
+  - name: "gcr.io/cloud-builders/docker"
+    id: "build-mcp"
+    waitFor: ["test-backend"]
+    args:
+      - "build"
+      - "-f"
+      - "./mcp-server/Dockerfile"
+      - "-t"
+      - "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/campusai-mcp:${_IMAGE_TAG}"
+      - "-t"
+      - "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/campusai-mcp:latest"
+      - "."
+
+  # 5. Optional Cloud Run Rolling Update (once Terraform has created the services)
+  - name: "gcr.io/google.com/cloudsdktool/cloud-sdk"
+    id: "deploy-cloudrun"
+    waitFor: ["build-backend", "build-frontend", "build-mcp"]
+    entrypoint: "bash"
+    args:
+      - "-c"
+      - |
+        if [ "${_DEPLOY_CLOUD_RUN}" = "true" ]; then
+          gcloud run services update "campusai-${_ENVIRONMENT}-backend" \
+            --image="${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/campusai-backend:${_IMAGE_TAG}" \
+            --region="${_REGION}"
+          gcloud run services update "campusai-${_ENVIRONMENT}-frontend" \
+            --image="${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/campusai-frontend:${_IMAGE_TAG}" \
+            --region="${_REGION}"
+          gcloud run services update "campusai-${_ENVIRONMENT}-mcp" \
+            --image="${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/campusai-mcp:${_IMAGE_TAG}" \
+            --region="${_REGION}"
+        else
+          echo "Skipping Cloud Run update (_DEPLOY_CLOUD_RUN=${_DEPLOY_CLOUD_RUN})."
+        fi
+
+images:
+  - "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/campusai-backend:${_IMAGE_TAG}"
+  - "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/campusai-backend:latest"
+  - "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/campusai-frontend:${_IMAGE_TAG}"
+  - "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/campusai-frontend:latest"
+  - "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/campusai-mcp:${_IMAGE_TAG}"
+  - "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/campusai-mcp:latest"
+
+options:
+  logging: CLOUD_LOGGING_ONLY

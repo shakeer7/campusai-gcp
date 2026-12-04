@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 
 def get_ollama_tool_definitions() -> List[Dict[str, Any]]:
-    """Converts internal Bedrock/Converse tool specifications into Ollama/OpenAI tool calling schemas."""
+    """Converts internal academic tool specifications into Ollama/OpenAI tool calling schemas."""
     ollama_tools = []
     for spec in ACADEMIC_TOOL_SPECS:
         s = spec["toolSpec"]
@@ -182,7 +182,7 @@ def run_ollama_orchestration(
         )
 
     # Seamless fallback to high-fidelity academic engine
-    from app.ai.bedrock_client import _generate_local_academic_response
+    from app.ai.orchestrator import _generate_local_academic_response
     fallback_res = _generate_local_academic_response(user_message, active_lang, current_user, db)
     fallback_res["llm_provider"] = "ollama-fallback"
     fallback_res["model"] = settings.OLLAMA_MODEL

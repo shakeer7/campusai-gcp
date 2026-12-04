@@ -38,7 +38,7 @@ def seed_database():
 
         logger.info("Creating Academic Subjects...")
         sub_ds = Subject(code="20CSC01", name="Data Structures and Algorithms", department_id=dept_cse.id, semester=6, credits=4, syllabus_overview="Linear & non-linear structures, graphs, trees, hashing, and complexity analysis.")
-        sub_cloud = Subject(code="20ITC08", name="Cloud Computing and DevOps", department_id=dept_cse.id, semester=6, credits=3, syllabus_overview="Virtualization, AWS cloud architecture, containerization with Docker and Kubernetes.")
+        sub_cloud = Subject(code="20ITC08", name="Cloud Computing and DevOps", department_id=dept_cse.id, semester=6, credits=3, syllabus_overview="Virtualization, GCP cloud architecture, containerization with Docker and Kubernetes.")
         sub_mgmt = Subject(code="20MBAC02", name="Strategic Management", department_id=dept_cse.id, semester=6, credits=3, syllabus_overview="Corporate strategy, SWOT analysis, business model innovation, and competitive advantage.")
         sub_dbms = Subject(code="20CSC05", name="Database Management Systems", department_id=dept_cse.id, semester=6, credits=4, syllabus_overview="Relational algebra, normalization, transactions, ACID properties, and PostgreSQL indexing.")
         sub_ml = Subject(code="20AIDSC03", name="Applied Machine Learning", department_id=dept_cse.id, semester=6, credits=3, syllabus_overview="Supervised and unsupervised models, neural networks, evaluation metrics, and embeddings.")
@@ -48,10 +48,10 @@ def seed_database():
         logger.info("Creating Syllabus Topics...")
         topics_data = [
             (sub_cloud.id, 1, "Cloud Architectural Fundamentals", "Virtualization, Hypervisors, IaaS, PaaS, SaaS, and Shared Responsibility Model"),
-            (sub_cloud.id, 2, "AWS Core Services", "Amazon EC2, VPC Networking, Subnets, Route Tables, and Internet Gateways"),
-            (sub_cloud.id, 3, "Cloud Storage and Databases", "Amazon S3, Amazon RDS PostgreSQL, DynamoDB, and Backup Lifecycle"),
-            (sub_cloud.id, 4, "Containers and Kubernetes", "Docker architecture, Dockerfiles, EKS Managed Clusters, and Pod Orchestration"),
-            (sub_cloud.id, 5, "DevOps, CI/CD, and Serverless", "AWS Lambda, API Gateway, GitHub Actions, and Infrastructure as Code using Terraform"),
+            (sub_cloud.id, 2, "GCP Core Services", "Compute Engine, VPC Networking, Subnets, Cloud Router, and Load Balancing"),
+            (sub_cloud.id, 3, "Cloud Storage and Databases", "Google Cloud Storage, Cloud SQL PostgreSQL, Firestore, and Backup Lifecycle"),
+            (sub_cloud.id, 4, "Containers and Kubernetes", "Docker architecture, Dockerfiles, GKE Managed Clusters, and Pod Orchestration"),
+            (sub_cloud.id, 5, "DevOps, CI/CD, and Serverless", "Cloud Run, Cloud Functions, GitHub Actions, and Infrastructure as Code using Terraform"),
             (sub_mgmt.id, 1, "Introduction to Strategic Management", "Strategic intent, Vision, Mission, and Core Competencies"),
             (sub_mgmt.id, 2, "Environmental and Industry Analysis", "Porter's 5 Forces Model, PESTLE analysis, and Competitor Intelligence"),
             (sub_mgmt.id, 3, "Strategy Formulation", "Generic competitive strategies, Cost Leadership, and Product Differentiation"),
@@ -252,7 +252,7 @@ def seed_database():
         syllabus_chunks = [
             (1, "Chaitanya Bharathi Institute of Technology (Autonomous), Hyderabad - 500075. Academic Regulations R-20 for B.E. 4-Year Degree Programme. Attendance Criteria: A student shall be deemed eligible to appear for the semester-end examinations if they secure a minimum of 75% aggregate attendance in all registered subjects of that semester."),
             (2, "Condonation of shortage of attendance between 65% and 74.9% may be granted by the College Academic Committee on genuine medical grounds subject to submission of authentic medical certificate, prescription, and condonation fee within 3 days of resuming classes."),
-            (3, "Course: 20ITC08 Cloud Computing and DevOps. Unit 1 covers Cloud virtualization, hypervisors, service models (IaaS, PaaS, SaaS). Unit 2 covers Amazon Web Services (AWS) infrastructure: EC2, VPC, Security Groups, IAM Policies, and Load Balancers. Unit 3 covers Amazon S3 and RDS PostgreSQL."),
+            (3, "Course: 20ITC08 Cloud Computing and DevOps. Unit 1 covers Cloud virtualization, hypervisors, service models (IaaS, PaaS, SaaS). Unit 2 covers Google Cloud Platform (GCP) infrastructure: Compute Engine, VPC, Firewall Rules, IAM Policies, and Load Balancers. Unit 3 covers Cloud Storage (GCS) and Cloud SQL PostgreSQL."),
             (4, "Course: 20MBAC02 Strategic Management. Unit 1 introduces vision, mission, and corporate objectives. Unit 2 covers Porter's 5 forces industry analysis. Unit 3 covers generic competitive strategies including cost leadership, differentiation, and focus.")
         ]
         for pg, txt in syllabus_chunks:

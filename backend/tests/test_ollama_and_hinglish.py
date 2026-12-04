@@ -2,8 +2,8 @@ import pytest
 from app.models.user import User
 from app.ai.multilingual import detect_language, build_multilingual_system_prompt
 from app.ai.ollama_client import get_ollama_tool_definitions, run_ollama_orchestration
-from app.ai.bedrock_client import _generate_local_academic_response, run_bedrock_orchestration
-from app.ai.translator import translate_with_aws, convert_hindi_to_hinglish
+from app.ai.orchestrator import _generate_local_academic_response, run_ai_orchestration
+from app.ai.translator import translate_with_gcp, convert_hindi_to_hinglish
 
 
 def test_detect_hinglish_queries():
@@ -81,8 +81,8 @@ def test_hinglish_target_calculation(db_session):
     assert len(res["tools_executed"]) >= 1
 
 
-def test_aws_translate_helper():
-    translated, target = translate_with_aws("Hello Student", target_lang="hi-Latn")
+def test_gcp_translate_fallback_helper():
+    translated, target = translate_with_gcp("Hello Student", target_lang="hi-Latn")
     assert target == "hi-Latn"
     assert translated is not None
 

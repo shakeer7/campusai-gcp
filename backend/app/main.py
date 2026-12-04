@@ -39,11 +39,11 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
-    description="CampusAI: Production-Grade Agentic College Assistant with AWS Bedrock, RAG, and LangGraph",
+    description="CampusAI: Production-Grade Agentic College Assistant with Google Vertex AI (Gemini), Cloud SQL pgvector, GCS, and LangGraph",
     lifespan=lifespan
 )
 
-# CORS Middleware (allows browser access from AWS Load Balancer and all clients)
+# CORS Middleware (allows browser access from Cloud Run / GKE Load Balancer and all clients)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],

@@ -31,6 +31,50 @@ spec:
           env:
             - name: ENVIRONMENT
               value: {{ .Values.environment | quote }}
+            - name: CLOUD_PROVIDER
+              value: {{ .Values.cloudProvider | default "gcp" | quote }}
+            - name: LLM_PROVIDER
+              value: {{ .Values.llmProvider | default "vertexai" | quote }}
+            {{- if .Values.gcp }}
+            - name: GCP_PROJECT_ID
+              value: {{ .Values.gcp.projectId | default "" | quote }}
+            - name: GCP_LOCATION
+              value: {{ .Values.gcp.region | default "us-central1" | quote }}
+            - name: VERTEX_MODEL_ID
+              value: {{ .Values.gcp.vertexModelId | default "gemini-4-hydrogen" | quote }}
+            - name: VERTEX_EMBEDDING_MODEL_ID
+              value: {{ .Values.gcp.vertexEmbeddingModelId | default "gemini-embedding-001" | quote }}
+            - name: GCS_BUCKET_DOCUMENTS
+              value: {{ .Values.gcp.gcsBucket | default "campusai-academic-documents" | quote }}
+            - name: GCP_MOCK_FALLBACK
+              value: {{ .Values.gcp.mockFallback | default "false" | quote }}
+            {{- if .Values.gcp.existingSecret }}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.gcp.existingSecret }}
+                  key: db-password
+            - name: JWT_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.gcp.existingSecret }}
+                  key: jwt-secret
+            - name: MCP_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.gcp.existingSecret }}
+                  key: mcp-api-key
+            - name: DATABASE_URL
+              value: "postgresql+psycopg://{{ .Values.gcp.dbUser | default "campusai_admin" }}:$(POSTGRES_PASSWORD)@127.0.0.1:5432/{{ .Values.gcp.dbName | default "campusai_db" }}"
+            {{- else }}
+            - name: DATABASE_URL
+              value: {{ .Values.databaseUrl | default "sqlite:////tmp/campusai.db" | quote }}
+            {{- end }}
+            {{- else }}
+            - name: DATABASE_URL
+              value: {{ .Values.databaseUrl | default "sqlite:////tmp/campusai.db" | quote }}
+            {{- end }}
+            {{- if .Values.aws }}
             - name: AWS_REGION
               value: {{ .Values.aws.region | quote }}
             - name: BEDROCK_MODEL_ID
@@ -39,32 +83,47 @@ spec:
               value: {{ .Values.aws.bedrockEmbeddingModelId | quote }}
             - name: AWS_S3_BUCKET_DOCUMENTS
               value: {{ .Values.aws.s3Bucket | quote }}
+            {{- end }}
             - name: AWS_BEDROCK_MOCK_FALLBACK
               value: "true"
-            - name: LLM_PROVIDER
-              value: {{ .Values.llmProvider | default "ollama" | quote }}
             - name: OLLAMA_BASE_URL
               value: {{ .Values.ollama.baseUrl | default "http://localhost:11434" | quote }}
             - name: OLLAMA_MODEL
               value: {{ .Values.ollama.model | default "llama3.2" | quote }}
-            - name: AWS_TRANSLATE_ENABLED
+            - name: GCP_TRANSLATE_ENABLED
               value: "true"
-            - name: DATABASE_URL
-              value: "sqlite:////tmp/campusai.db"
           livenessProbe:
             httpGet:
               path: /health
               port: 8000
-            initialDelaySeconds: 15
+            initialDelaySeconds: 20
             periodSeconds: 20
           readinessProbe:
             httpGet:
               path: /health
               port: 8000
-            initialDelaySeconds: 10
+            initialDelaySeconds: 15
             periodSeconds: 10
           resources:
             {{- toYaml .Values.backend.resources | nindent 12 }}
+        {{- if and .Values.gcp .Values.gcp.cloudSqlConnectionName }}
+        - name: cloud-sql-proxy
+          image: {{ .Values.gcp.cloudSqlProxyImage | default "gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.14.3" | quote }}
+          args:
+            - "--structured-logs"
+            - "--port=5432"
+            - {{ .Values.gcp.cloudSqlConnectionName | quote }}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+        {{- end }}
 ---
 apiVersion: v1
 kind: Service

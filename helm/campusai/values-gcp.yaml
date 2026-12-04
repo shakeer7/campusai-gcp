@@ -1,0 +1,89 @@
+# GCP GKE Autopilot + Artifact Registry + Vertex AI + Cloud SQL overrides
+environment: dev
+cloudProvider: gcp
+llmProvider: vertexai
+
+backend:
+  replicaCount: 1
+  image:
+    repository: us-central1-docker.pkg.dev/gcp-devops-learning-514003/campusai-dev/campusai-backend
+    pullPolicy: Always
+    tag: "latest"
+  service:
+    type: ClusterIP
+    port: 8000
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 1024Mi
+  autoscaling:
+    enabled: true
+    minReplicas: 1
+    maxReplicas: 4
+    targetCPUUtilizationPercentage: 75
+
+frontend:
+  replicaCount: 1
+  image:
+    repository: us-central1-docker.pkg.dev/gcp-devops-learning-514003/campusai-dev/campusai-frontend
+    pullPolicy: Always
+    tag: "latest"
+  service:
+    type: LoadBalancer
+    port: 80
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+mcp:
+  replicaCount: 1
+  image:
+    repository: us-central1-docker.pkg.dev/gcp-devops-learning-514003/campusai-dev/campusai-mcp
+    pullPolicy: Always
+    tag: "latest"
+  service:
+    type: ClusterIP
+    port: 8001
+  resources:
+    requests:
+      cpu: 150m
+      memory: 384Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+ingress:
+  enabled: false
+  className: gce
+  annotations:
+    kubernetes.io/ingress.class: gce
+  hosts:
+    - host: campusai.cbit.ac.in
+      paths:
+        - path: /api
+          pathType: Prefix
+          service: backend
+        - path: /
+          pathType: Prefix
+          service: frontend
+
+gcp:
+  projectId: "gcp-devops-learning-514003"
+  region: "us-central1"
+  vertexModelId: "gemini-4-hydrogen"
+  vertexEmbeddingModelId: "gemini-embedding-001"
+  gcsBucket: "campusai-academic-gcp-devops-learning-514003-dev"
+  cloudSqlConnectionName: "gcp-devops-learning-514003:us-central1:campusai-dev-pg"
+  cloudSqlProxyImage: "gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.14.3"
+  dbName: "campusai_db"
+  dbUser: "campusai_admin"
+  existingSecret: "campusai-gcp-secrets"
+  serviceAccountEmail: "campusai-dev-app-sa@gcp-devops-learning-514003.iam.gserviceaccount.com"
+  mockFallback: "false"

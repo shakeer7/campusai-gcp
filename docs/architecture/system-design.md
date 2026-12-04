@@ -11,7 +11,7 @@ graph TB
     subgraph Client ["Client Presentation Tier (Next.js 14)"]
         UI["Tailwind CSS + Lucide Interface"]
         VoiceSTT["Speech-to-Text Input (Web Speech API)"]
-        VoiceTTS["Text-to-Speech Playback (Polly / Synthesis)"]
+        VoiceTTS["Text-to-Speech Playback (Cloud TTS / Web Speech)"]
         ChatDrawer["Streaming Chat Drawer"]
     end
 
@@ -19,19 +19,19 @@ graph TB
         Auth["JWT Auth & RBAC Middleware"]
         Router["API Gateway (/students, /faculty, /admin, /chat, /rag)"]
         LangGraph["LangGraph Workflow Engine (Correction Lifecycle)"]
-        Tools["Academic Tool Registry (Bedrock Converse Specs)"]
+        Tools["Academic Tool Registry (Function Declarations)"]
     end
 
     subgraph AI ["AI & Knowledge Tier"]
-        Bedrock["AWS Bedrock Converse API (Claude 3.5 Sonnet / Nova)"]
-        TitanEmbed["Bedrock Titan Embeddings v2 (1024-dim)"]
+        VertexAI["Google Vertex AI (Gemini)"]
+        VertexEmbed["Vertex AI Embeddings (gemini-embedding-001, 1024-dim)"]
         Multilingual["Multilingual Engine (EN, TE, HI, Tenglish)"]
         Guardrails["Prompt Injection Neutralization"]
     end
 
     subgraph Data ["Persistence Tier"]
-        RDS["PostgreSQL 16 + pgvector (18 Normalized Tables)"]
-        S3["Amazon S3 Academic PDF Bucket"]
+        CloudSQL["Cloud SQL PostgreSQL 16 + pgvector (18 Normalized Tables)"]
+        GCS["Google Cloud Storage Academic PDF Bucket"]
         MCP["Model Context Protocol (MCP) FastMCP Server"]
     end
 
@@ -42,11 +42,11 @@ graph TB
     Router --> Auth
     Auth --> LangGraph
     Auth --> Tools
-    Tools --> RDS
-    LangGraph --> Bedrock
+    Tools --> CloudSQL
+    LangGraph --> VertexAI
     LangGraph --> MCP
-    Router --> TitanEmbed
-    TitanEmbed --> RDS
+    Router --> VertexEmbed
+    VertexEmbed --> CloudSQL
 ```
 
 ---

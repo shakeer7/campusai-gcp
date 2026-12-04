@@ -1,12 +1,9 @@
 # CampusAI: Production-Grade Agentic College Assistant
-> Inspired by Campx Medha. Built with Next.js, FastAPI, Ollama, AWS Bedrock, Amazon Translate, LangGraph, and PostgreSQL pgvector.
+> Inspired by Campx Medha. Built with Next.js, FastAPI, Google Vertex AI (Gemini), Cloud Translation, Ollama, LangGraph, and Cloud SQL PostgreSQL pgvector.
 
 [![Architecture diagram of shakeer7/campusai](architecture-diagram.png)](https://gitdiagram.com/shakeer7/campusai?utm_source=readme&utm_medium=picture)
 
-[![CI/CD Deployment](https://github.com/shakeer7/campusai/actions/workflows/deploy.yml/badge.svg)](https://github.com/shakeer7/campusai/actions/workflows/deploy.yml)
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-AWS%20Load%20Balancer-blue?style=flat&logo=amazon-aws)](http://a783316d36dde478d881389cc73a62a8-904703005.us-east-1.elb.amazonaws.com)
-
-**Live Deployment URL**: [http://a783316d36dde478d881389cc73a62a8-904703005.us-east-1.elb.amazonaws.com](http://a783316d36dde478d881389cc73a62a8-904703005.us-east-1.elb.amazonaws.com)
+[![CI/CD Deployment](https://github.com/shakeer7/campusai/actions/workflows/deploy-gcp.yml/badge.svg)](https://github.com/shakeer7/campusai/actions/workflows/deploy-gcp.yml)
 
 CampusAI is a production-grade, secure, multilingual AI assistant for college management. Designed around a synthetic **Chaitanya Bharathi Institute of Technology (CBIT)** environment, it empowers students, faculty, and administrators with academic records retrieval, 75% attendance calculations, syllabus RAG search, voice interaction, and agentic workflows.
 
@@ -15,15 +12,15 @@ CampusAI is a production-grade, secure, multilingual AI assistant for college ma
 ## 🚀 Key Capabilities
 
 - 🎓 **Student Experience**: Attendance analytics, 75% consecutive class calculator, interactive weekly timetables, semester grades & SGPA/CGPA breakdown, ERP fee tracking, and student profile/roll number lookup.
-- 🦙 **Ollama & Bedrock Dual-LLM Support**: Seamlessly switch between local/cluster-hosted Ollama models (`llama3.2`, `mistral`) and AWS Bedrock Converse (`claude-3-5-sonnet`) with autonomous tool calling.
+- 🦙 **Vertex AI & Ollama Dual-LLM Support**: Seamlessly switch between Google Vertex AI Gemini (`gemini-4-hydrogen`) and local/cluster-hosted Ollama models (`llama3.2`, `mistral`) with autonomous tool calling.
 - 🌐 **Multilingual & Hinglish AI**: Understands natural English, Romanized Hindi (Hinglish like *"meri attendance kitni hai"*, *"mere roll no kya hy"*), Romanized Telugu (Tenglish like *"Naku attendance entha undi?"*), Telugu script, and Hindi Devanagari.
-- 🌍 **AWS Translate Neural Integration**: Integrated with Amazon Translate (`translate:TranslateText`) for instant cross-lingual translation.
+- 🌍 **Google Cloud Translation Neural Integration**: Integrated with Cloud Translation v3 (`translate_text`) for instant cross-lingual translation.
 - 👨‍🏫 **Faculty Portal**: Assigned subjects overview, class rosters, attendance management, and human-in-the-loop review for attendance discrepancy requests.
 - 🛡️ **Administrator Portal**: System health monitoring, audit trail viewer, role-based access control, and AI telemetry.
 - 🤖 **Agentic LangGraph Workflow**: Multi-step attendance correction state machine with draft preview, student confirmation, faculty routing, and automated attendance record update.
-- 📚 **Academic RAG Pipeline**: PDF text extraction, chunking, AWS Bedrock Titan Embeddings v2, prompt injection neutralization, and pgvector semantic retrieval.
+- 📚 **Academic RAG Pipeline**: PDF text extraction, chunking, Vertex AI Embeddings (`gemini-embedding-001`), prompt injection neutralization, and pgvector semantic retrieval.
 - 🔌 **Model Context Protocol (MCP)**: Standalone Python MCP server exposing academic tools for LLMs.
-- ☁️ **AWS Cloud Deployment**: EKS v1.34 cluster with `c7i-flex.large` nodes, RDS PostgreSQL 16 + pgvector, S3 encrypted storage, and AWS Internet-Facing Load Balancer.
+- ☁️ **Google Cloud Deployment**: Cloud Run v2 or GKE Autopilot cluster, Cloud SQL PostgreSQL 16 + pgvector, Google Cloud Storage (GCS) encrypted storage, and Secret Manager.
 
 ---
 
@@ -119,6 +116,6 @@ Test coverage includes:
 
 ---
 
-## ☁️ Terraform & AWS Free Tier Deployment
+## ☁️ Terraform & Google Cloud Platform (GCP) Deployment
 
-See the comprehensive [AWS Free Tier Guide](docs/deployment/aws-free-tier-guide.md) for step-by-step instructions on deploying CampusAI with $0.00 cloud cost using `db.t4g.micro` and single-AZ Free Tier profiles.
+See the comprehensive [GCP Deployment Guide](docs/deployment/gcp-deployment-guide.md) and [GitHub Actions Deployment Guide](docs/deployment/github-actions-deploy-guide.md) for step-by-step instructions on provisioning Vertex AI, Cloud SQL (pgvector), GCS, Artifact Registry, Secret Manager, and Cloud Run / GKE Autopilot.

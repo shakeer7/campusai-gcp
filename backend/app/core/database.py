@@ -1,18 +1,40 @@
 import logging
 from typing import Generator
+from urllib.parse import quote_plus
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import declarative_base, sessionmaker, Session
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
+
+def resolve_database_url() -> str:
+    """
+    Resolves the SQLAlchemy database URL, supporting Cloud SQL Auth Proxy
+    Unix domain sockets when CLOUD_SQL_CONNECTION_NAME is set on Cloud Run / GKE.
+    """
+    db_url = settings.DATABASE_URL
+    if (
+        settings.CLOUD_SQL_CONNECTION_NAME
+        and db_url.startswith("sqlite")
+    ):
+        user = quote_plus(settings.POSTGRES_USER)
+        password = quote_plus(settings.POSTGRES_PASSWORD)
+        db_name = settings.POSTGRES_DB
+        socket_dir = f"/cloudsql/{settings.CLOUD_SQL_CONNECTION_NAME}"
+        return f"postgresql+psycopg://{user}:{password}@/{db_name}?host={socket_dir}"
+    return db_url
+
+
+EFFECTIVE_DATABASE_URL = resolve_database_url()
+
 # Engine configuration with pooling & SQLite compatibility
 connect_args = {}
-if settings.DATABASE_URL.startswith("sqlite"):
+if EFFECTIVE_DATABASE_URL.startswith("sqlite"):
     connect_args["check_same_thread"] = False
 
 engine = create_engine(
-    settings.DATABASE_URL,
+    EFFECTIVE_DATABASE_URL,
     connect_args=connect_args,
     pool_pre_ping=True,
     echo=False
@@ -34,8 +56,8 @@ def get_db() -> Generator[Session, None, None]:
 
 def init_db():
     """Initializes schema and verifies extensions."""
-    # If postgres, enable pgvector extension if available
-    if "postgresql" in settings.DATABASE_URL:
+    # If postgres (including Cloud SQL), enable pgvector extension if available
+    if "postgresql" in EFFECTIVE_DATABASE_URL:
         try:
             with engine.connect() as conn:
                 conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector;"))

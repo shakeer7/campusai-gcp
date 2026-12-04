@@ -61,7 +61,7 @@ class Document(Base):
     department_id = Column(Integer, ForeignKey("departments.id", ondelete="SET NULL"), nullable=True)
     course_id = Column(Integer, ForeignKey("courses.id", ondelete="SET NULL"), nullable=True)
     semester = Column(Integer, nullable=True)
-    s3_key = Column(String(500), nullable=True)
+    gcs_uri = Column(String(500), nullable=True)
     local_path = Column(String(500), nullable=True)
     file_size_bytes = Column(Integer, default=0, nullable=False)
     mime_type = Column(String(100), default="application/pdf", nullable=False)
@@ -80,7 +80,7 @@ class DocumentChunk(Base):
     content = Column(Text, nullable=False)
     page_number = Column(Integer, default=1, nullable=False)
     token_count = Column(Integer, default=0, nullable=False)
-    embedding = Column(SafeVectorType(dim=1024), nullable=True)  # Bedrock Titan v2 default: 1024/1536
+    embedding = Column(SafeVectorType(dim=1024), nullable=True)  # Vertex AI gemini-embedding-001: 1024-dim
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
     document = relationship("Document", back_populates="chunks")

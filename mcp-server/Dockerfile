@@ -1,5 +1,5 @@
 # Production Dockerfile for CampusAI Model Context Protocol (MCP) Server
-FROM python:3.12-slim
+FROM python:3.13-slim
 
 WORKDIR /app
 

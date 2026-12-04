@@ -3,7 +3,7 @@ version: '3.8'
 services:
   # PostgreSQL 16 with pgvector extension enabled
   postgres:
-    image: pgvector/pgvector:pg16
+    image: pgvector/pgvector:pg17
     container_name: campusai-postgres
     restart: unless-stopped
     environment:
@@ -35,17 +35,18 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-campusai_user}:${POSTGRES_PASSWORD:-campusai_secure_pass}@postgres:5432/${POSTGRES_DB:-campusai_db}
       ENVIRONMENT: development
-      AWS_REGION: ${AWS_REGION:-us-east-1}
-      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
-      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
-      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
-      BEDROCK_MODEL_ID: ${BEDROCK_MODEL_ID:-anthropic.claude-3-5-sonnet-20241022-v2:0}
-      BEDROCK_EMBEDDING_MODEL_ID: ${BEDROCK_EMBEDDING_MODEL_ID:-amazon.titan-embed-text-v2:0}
-      AWS_BEDROCK_MOCK_FALLBACK: ${AWS_BEDROCK_MOCK_FALLBACK:-true}
+      CLOUD_PROVIDER: ${CLOUD_PROVIDER:-gcp}
+      GCP_PROJECT_ID: ${GCP_PROJECT_ID:-}
+      GCP_LOCATION: ${GCP_LOCATION:-us-central1}
+      VERTEX_MODEL_ID: ${VERTEX_MODEL_ID:-gemini-4-hydrogen}
+      VERTEX_EMBEDDING_MODEL_ID: ${VERTEX_EMBEDDING_MODEL_ID:-gemini-embedding-001}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GCP_MOCK_FALLBACK: ${GCP_MOCK_FALLBACK:-true}
+      GCS_BUCKET_DOCUMENTS: ${GCS_BUCKET_DOCUMENTS:-campusai-academic-documents}
+      GCP_TRANSLATE_ENABLED: "true"
       LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2}
-      AWS_TRANSLATE_ENABLED: "true"
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-campusai_super_secret_jwt_key_minimum_32_characters_for_security_2026}
       CORS_ORIGINS: "[\"http://localhost:3000\",\"http://127.0.0.1:3000\"]"
     ports:

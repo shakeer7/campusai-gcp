@@ -4,27 +4,31 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from app.core.database import get_db
+from app.core.config import settings
 from app.models.user import User
 from app.auth.dependencies import get_current_user
 from app.schemas.chat import ChatRequest, ChatResponse
-from app.ai.bedrock_client import run_bedrock_orchestration
-from app.ai.translator import translate_with_aws
+from app.ai.orchestrator import run_ai_orchestration
+from app.ai.translator import translate_text
 from pydantic import BaseModel
 from typing import Optional
+
 
 class TranslateRequest(BaseModel):
     text: str
     target_language: str
     source_language: Optional[str] = "auto"
 
+
 class TranslateResponse(BaseModel):
     translated_text: str
     target_language: str
     source_language: str
-    service: str = "AWS Translate"
+    service: str = "Google Cloud Translation"
+
 
 logger = logging.getLogger(__name__)
-router = APIRouter(prefix="/chat", tags=["AI Chat & Bedrock"])
+router = APIRouter(prefix="/chat", tags=["AI Chat & Vertex AI"])
 
 
 @router.post("", response_model=ChatResponse)
@@ -35,7 +39,7 @@ def chat_with_campusai(
 ):
     try:
         conv_id = req.conversation_id or f"conv-{current_user.id}"
-        result = run_bedrock_orchestration(
+        result = run_ai_orchestration(
             user_message=req.message,
             conversation_history=[],
             current_user=current_user,
@@ -72,7 +76,7 @@ def stream_chat(
         raise HTTPException(status_code=401, detail="Invalid token")
 
     def event_generator():
-        result = run_bedrock_orchestration(
+        result = run_ai_orchestration(
             user_message=message,
             conversation_history=[],
             current_user=user,
@@ -103,9 +107,9 @@ def translate_message_endpoint(
     req: TranslateRequest,
     current_user: User = Depends(get_current_user)
 ):
-    """Neural translation endpoint powered by AWS Translate."""
+    """Neural translation endpoint powered by Google Cloud Translation."""
     try:
-        translated_text, target_lang = translate_with_aws(
+        translated_text, target_lang, service_name = translate_text(
             text=req.text,
             target_lang=req.target_language,
             source_lang=req.source_language or "auto"
@@ -114,9 +118,8 @@ def translate_message_endpoint(
             translated_text=translated_text,
             target_language=target_lang,
             source_language=req.source_language or "auto",
-            service="AWS Translate"
+            service=service_name
         )
     except Exception as e:
         logger.error(f"Translation failed: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Translation error: {str(e)}")
-

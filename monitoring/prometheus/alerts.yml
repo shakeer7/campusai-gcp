@@ -19,11 +19,11 @@ groups:
           summary: "CampusAI 5xx error rate elevated (> 5%)"
           description: "High error rate detected in academic record or AI API calls."
 
-      - alert: BedrockLatencyHigh
+      - alert: VertexAILatencyHigh
         expr: histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket{path="/api/v1/chat"}[5m])) by (le)) > 8
         for: 5m
         labels:
           severity: warning
         annotations:
-          summary: "Bedrock converse inference latency high"
+          summary: "Vertex AI Gemini inference latency high"
           description: "95th percentile chat latency exceeds 8 seconds."

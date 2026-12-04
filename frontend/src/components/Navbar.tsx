@@ -41,7 +41,7 @@ export default function Navbar() {
       <div className="flex items-center space-x-4">
         <div className="flex items-center space-x-2 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-slate-800 dark:to-slate-800/60 px-3 py-1.5 rounded-lg border border-blue-200/50 dark:border-slate-700">
           <Sparkles className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-          <span className="text-xs font-semibold text-blue-700 dark:text-blue-300">Bedrock AI Ready</span>
+          <span className="text-xs font-semibold text-blue-700 dark:text-blue-300">Vertex AI Ready</span>
         </div>
 
         <ThemeToggle />

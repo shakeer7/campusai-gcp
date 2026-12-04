@@ -33,7 +33,7 @@ export default function AdminPage() {
           <div>
             <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">System & AI Administration</h1>
             <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-              Cluster health, Bedrock LLM metrics, RBAC access governance, and immutable audit trails.
+              Cluster health, Vertex AI Gemini metrics, RBAC access governance, and immutable audit trails.
             </p>
           </div>
 
