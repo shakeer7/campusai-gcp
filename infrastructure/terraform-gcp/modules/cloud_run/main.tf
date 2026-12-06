@@ -16,10 +16,11 @@ variable "frontend_image" { type = string }
 variable "mcp_image" { type = string }
 
 resource "google_cloud_run_v2_service" "backend" {
-  name     = "campusai-${var.environment}-backend"
-  project  = var.project_id
-  location = var.region
-  ingress  = "INGRESS_TRAFFIC_ALL"
+  name                = "campusai-${var.environment}-backend"
+  project             = var.project_id
+  location            = var.region
+  ingress             = "INGRESS_TRAFFIC_ALL"
+  deletion_protection = var.environment == "prod"
 
   template {
     service_account = var.service_account_email
@@ -147,10 +148,11 @@ resource "google_cloud_run_v2_service_iam_member" "backend_public" {
 }
 
 resource "google_cloud_run_v2_service" "mcp" {
-  name     = "campusai-${var.environment}-mcp"
-  project  = var.project_id
-  location = var.region
-  ingress  = "INGRESS_TRAFFIC_INTERNAL_ONLY"
+  name                = "campusai-${var.environment}-mcp"
+  project             = var.project_id
+  location            = var.region
+  ingress             = "INGRESS_TRAFFIC_INTERNAL_ONLY"
+  deletion_protection = var.environment == "prod"
 
   template {
     service_account = var.service_account_email
@@ -209,10 +211,11 @@ resource "google_cloud_run_v2_service" "mcp" {
 }
 
 resource "google_cloud_run_v2_service" "frontend" {
-  name     = "campusai-${var.environment}-frontend"
-  project  = var.project_id
-  location = var.region
-  ingress  = "INGRESS_TRAFFIC_ALL"
+  name                = "campusai-${var.environment}-frontend"
+  project             = var.project_id
+  location            = var.region
+  ingress             = "INGRESS_TRAFFIC_ALL"
+  deletion_protection = var.environment == "prod"
 
   template {
     service_account = var.service_account_email

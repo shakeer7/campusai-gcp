@@ -35,16 +35,18 @@ resource "google_sql_database_instance" "postgres" {
 }
 
 resource "google_sql_database" "campusai" {
-  name     = var.db_name
-  project  = var.project_id
-  instance = google_sql_database_instance.postgres.name
+  name            = var.db_name
+  project         = var.project_id
+  instance        = google_sql_database_instance.postgres.name
+  deletion_policy = "ABANDON"
 }
 
 resource "google_sql_user" "admin" {
-  name     = var.db_username
-  project  = var.project_id
-  instance = google_sql_database_instance.postgres.name
-  password = var.db_password
+  name            = var.db_username
+  project         = var.project_id
+  instance        = google_sql_database_instance.postgres.name
+  password        = var.db_password
+  deletion_policy = "ABANDON"
 }
 
 output "connection_name" {
